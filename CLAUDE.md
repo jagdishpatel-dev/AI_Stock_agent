@@ -18,6 +18,7 @@ Active strategy mode is set in `config/settings.yaml` → `strategy.mode` (curre
 | `src/llm/react.py` | ReAct watchlist ranking — read-only tools, max 4 tool calls + 1 answer per run, 5 runs/day; bottom N symbols gated from new entries |
 | `src/llm/prompts.py` | Prompts for all LLM tasks |
 | `src/journal/logger.py` | SQLite `TradeJournal` (`data/trades.db`): signals, trades, events, daily P&L, round trips. Also the current learning-from-history pieces: `get_similar_setup_stats` and `get_outcome_cards` (fed back into veto decisions via `journal_context` in settings) |
+| `src/memory/` | Trade memory (RAG over past trades): `TradeMemory` retrieves similar closed trades and estimates a win probability; `evaluate.py` replays history walk-forward. **Not wired into live decisions.** See `docs/TRADE_MEMORY.md` |
 | `src/risk/` | Kill switch, daily loss limit, max positions, PDT rules, position sizing |
 | `src/execution/` | Bracket orders, position tracking, state hydration on restart |
 | `src/data/` | Alpaca bar/trade streams, Yahoo Finance research data, news parsing |
@@ -35,6 +36,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q                                   # all tests run offline, no API keys needed
 ruff check src tests scripts --select E9,F63,F7,F82   # syntax / undefined-name errors (what CI enforces)
 cd frontend && npm ci && npm run build                # TypeScript + Vite build
+python scripts/eval_trade_memory.py --db data/trades.db  # offline walk-forward check of trade-memory retrieval
 ```
 
 - Tests must not need real Alpaca, LLM or network access. Mock them (see existing tests for patterns: `monkeypatch`, fake routers, `tmp_path` SQLite DBs).
